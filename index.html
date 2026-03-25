@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gym Tracker 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f5f4f0; --surface: #fff; --border: #e2e0da;
+  --text: #1a1917; --muted: #8a8780; --accent: #2d5a3d;
+  --accent-light: #e8f0eb; --red: #c0392b; --amber: #d68910;
+  --green: #2d5a3d; --purple: #7b5ea7; --blue: #2471a3;
+  --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; }
+
+header {
+background: var(–text); color: #fff; padding: 16px 20px;
+position: sticky; top: 0; z-index: 100;
+display: flex; align-items: center; justify-content: space-between;
+}
+header h1 { font-family: var(–mono); font-size: 14px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+header span { font-family: var(–mono); font-size: 12px; color: #888; }
+
+.tabs {
+display: flex; background: var(–surface);
+border-bottom: 1px solid var(–border);
+position: sticky; top: 53px; z-index: 99;
+overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+flex-shrink: 0; padding: 13px 10px; text-align: center;
+font-size: 11px; font-weight: 600; color: var(–muted);
+cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s;
+letter-spacing: 0.03em;
+}
+.tab.active { color: var(–accent); border-bottom-color: var(–accent); }
+
+.view { display: none; padding: 18px 16px 100px; }
+.view.active { display: block; }
+
+.selector-row { display: grid; gap: 8px; margin-bottom: 14px; }
+.selector-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+.sel-group label {
+display: block; font-size: 11px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.sel-group select {
+width: 100%; padding: 10px; border: 1.5px solid var(–border); border-radius: 8px;
+font-family: var(–sans); font-size: 13px; font-weight: 500;
+background: var(–surface); color: var(–text); outline: none; appearance: none;
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘10’ height=‘6’ viewBox=‘0 0 10 6’%3E%3Cpath d=‘M1 1l4 4 4-4’ stroke=’%238a8780’ stroke-width=‘1.5’ fill=‘none’ stroke-linecap=‘round’/%3E%3C/svg%3E”);
+background-repeat: no-repeat; background-position: right 10px center;
+}
+.sel-group select:focus { border-color: var(–accent); }
+
+.week-badge {
+background: var(–accent-light); border: 1px solid #c8dece;
+border-radius: 8px; padding: 10px 14px; margin-bottom: 16px;
+font-size: 13px; color: var(–accent); font-family: var(–mono);
+font-weight: 500; text-align: center;
+}
+
+/* ── CARDIO BOX ── */
+.cardio-card {
+border-radius: 12px; margin-bottom: 14px; overflow: hidden;
+border: 1.5px solid transparent;
+}
+.cardio-card.treadmill {
+background: linear-gradient(135deg, #f0f7ff, #e8f4fe);
+border-color: #90c4f0;
+}
+.cardio-card.rowing {
+background: linear-gradient(135deg, #f0fff8, #e4fdf0);
+border-color: #7fd6b0;
+}
+.cardio-card.cycling {
+background: linear-gradient(135deg, #fff8f0, #fff0e0);
+border-color: #f0b870;
+}
+.cardio-header {
+padding: 11px 14px;
+display: flex; align-items: center; gap: 10px;
+}
+.cardio-card.treadmill .cardio-header { background: #2471a3; }
+.cardio-card.rowing    .cardio-header { background: #1a7a52; }
+.cardio-card.cycling   .cardio-header { background: #c87520; }
+.cardio-icon { font-size: 18px; }
+.cardio-title-block {}
+.cardio-title { font-size: 13px; font-weight: 700; color: #fff; }
+.cardio-subtitle { font-size: 10px; color: rgba(255,255,255,0.8); margin-top: 1px; }
+
+.cardio-grid {
+display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+background: rgba(0,0,0,0.08);
+}
+.cardio-grid.three-col { grid-template-columns: 1fr 1fr 1fr; }
+.cardio-field {
+background: var(–surface); padding: 10px 12px;
+}
+.cardio-field label {
+display: block; font-size: 10px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.cardio-field input {
+width: 100%; border: none; outline: none;
+font-family: var(–mono); font-size: 15px; font-weight: 500;
+color: var(–text); background: transparent;
+}
+.cardio-field input::placeholder { color: #ddd; }
+.cardio-field .c-unit {
+font-size: 9px; color: var(–muted); font-family: var(–mono); margin-top: 2px;
+}
+.cardio-notes-row {
+padding: 10px 14px; background: var(–surface);
+border-top: 1px solid rgba(0,0,0,0.06);
+}
+.cardio-notes-row label {
+display: block; font-size: 10px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.cardio-notes-row textarea {
+width: 100%; border: none; outline: none;
+font-family: var(–mono); font-size: 13px;
+color: var(–text); background: transparent; resize: none; min-height: 32px;
+}
+.cardio-notes-row textarea::placeholder { color: #ddd; }
+
+/* ── EXERCISE CARDS ── */
+.exercise-card {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; margin-bottom: 10px; overflow: hidden;
+}
+.exercise-card-header {
+padding: 11px 14px; background: var(–bg);
+border-bottom: 1px solid var(–border);
+display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+}
+.exercise-name-block { flex: 1; }
+.exercise-num { font-size: 10px; color: var(–muted); font-family: var(–mono); margin-bottom: 2px; }
+.exercise-name { font-size: 13px; font-weight: 700; color: var(–text); }
+.exercise-badges { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.muscle-toggle {
+font-size: 10px; font-weight: 600; color: var(–accent);
+cursor: pointer; padding: 2px 0; letter-spacing: 0.03em;
+}
+.pb-badge {
+font-size: 10px; font-weight: 700; color: #ff8c00;
+cursor: pointer; padding: 2px 6px; border-radius: 4px;
+border: 1px solid #ff8c00; background: #fff8f0;
+letter-spacing: 0.03em; user-select: none;
+}
+.pb-badge.active { background: #ff8c00; color: #fff; }
+
+.yt-btn {
+flex-shrink: 0; background: #ff0000; color: #fff;
+border: none; border-radius: 5px; font-size: 10px; font-weight: 700;
+padding: 5px 9px; cursor: pointer; white-space: nowrap;
+font-family: var(–sans); text-decoration: none;
+display: inline-flex; align-items: center; gap: 3px;
+}
+.yt-btn:active { opacity: 0.8; }
+
+.muscle-info {
+display: none; padding: 10px 14px;
+background: #fafaf8; border-bottom: 1px solid var(–border);
+font-size: 11px; line-height: 1.6;
+}
+.muscle-info.open { display: block; }
+.muscle-row { margin-bottom: 5px; }
+.muscle-label { font-weight: 700; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(–muted); }
+.muscle-target { color: #c0392b; font-weight: 600; }
+.muscle-syn { color: #2d5a3d; }
+.muscle-stab { color: #7b5ea7; }
+
+.primary-inputs {
+display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(–border);
+}
+.input-group { background: var(–surface); padding: 10px 14px; }
+.input-group label {
+display: block; font-size: 10px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.input-group input, .input-group select, .input-group textarea {
+width: 100%; border: none; outline: none;
+font-family: var(–mono); font-size: 15px; font-weight: 500;
+color: var(–text); background: transparent;
+}
+.input-group input::placeholder, .input-group textarea::placeholder { color: #ddd; }
+.input-group textarea { resize: none; font-size: 13px; min-height: 36px; }
+
+.detail-toggle {
+padding: 8px 14px; background: var(–bg);
+border-top: 1px solid var(–border);
+font-size: 11px; font-weight: 600; color: var(–muted);
+cursor: pointer; display: flex; align-items: center; gap: 6px;
+letter-spacing: 0.04em; text-transform: uppercase;
+}
+.detail-toggle .arrow { transition: transform 0.2s; font-size: 10px; }
+.detail-toggle.open .arrow { transform: rotate(180deg); }
+
+.detail-inputs { display: none; }
+.detail-inputs.open { display: block; }
+
+.detail-grid {
+display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(–border);
+}
+.detail-grid-three {
+display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: var(–border);
+}
+.full-width-group {
+background: var(–surface); padding: 10px 14px;
+border-top: 1px solid var(–border);
+}
+
+.rpe-wrap { display: flex; align-items: center; gap: 8px; }
+.rpe-wrap input[type=range] { flex: 1; height: 4px; accent-color: var(–accent); }
+.rpe-val {
+font-family: var(–mono); font-size: 16px; font-weight: 700;
+color: var(–accent); min-width: 24px; text-align: right;
+}
+
+.save-btn {
+width: 100%; padding: 15px; background: var(–accent); color: #fff;
+border: none; border-radius: 12px; font-family: var(–sans);
+font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px;
+letter-spacing: 0.02em; transition: opacity 0.15s;
+}
+.save-btn:active { opacity: 0.8; }
+
+/* SAUNA */
+.sauna-card {
+background: linear-gradient(135deg, #fff8f0, #fff3e0);
+border: 1.5px solid #f0c080; border-radius: 12px;
+margin-bottom: 10px; overflow: hidden;
+}
+.sauna-header {
+padding: 11px 14px; background: #ff8c00;
+display: flex; align-items: center; gap: 8px;
+}
+.sauna-header span { font-size: 16px; }
+.sauna-title { font-size: 13px; font-weight: 700; color: #fff; }
+.sauna-subtitle { font-size: 10px; color: rgba(255,255,255,0.8); }
+.sauna-body { padding: 12px 14px; }
+.sauna-step {
+display: flex; align-items: flex-start; gap: 10px;
+padding: 8px 0; border-bottom: 1px solid #f0e0c0;
+}
+.sauna-step:last-child { border-bottom: none; }
+.sauna-check {
+width: 20px; height: 20px; border-radius: 50%;
+border: 2px solid #ff8c00; background: #fff;
+cursor: pointer; flex-shrink: 0; margin-top: 1px;
+display: flex; align-items: center; justify-content: center;
+font-size: 11px; transition: all 0.15s;
+}
+.sauna-check.checked { background: #ff8c00; color: #fff; }
+.sauna-step-text { font-size: 12px; line-height: 1.5; color: var(–text); flex: 1; }
+.sauna-time { font-family: var(–mono); font-weight: 700; color: #ff8c00; }
+.sauna-warning {
+margin-top: 8px; padding: 8px 10px;
+background: #fff0f0; border: 1px solid #f0c0c0;
+border-radius: 6px; font-size: 11px; color: #c0392b;
+}
+
+/* TOAST */
+.toast {
+position: fixed; bottom: 24px; left: 50%;
+transform: translateX(-50%) translateY(80px);
+background: var(–text); color: #fff; padding: 12px 24px;
+border-radius: 100px; font-size: 14px; font-weight: 500;
+z-index: 999; transition: transform 0.3s ease; white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* PROGRESS TAB */
+.exercise-picker label {
+display: block; font-size: 11px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;
+}
+.exercise-picker select {
+width: 100%; padding: 12px 14px; border: 1.5px solid var(–border);
+border-radius: 10px; font-family: var(–sans); font-size: 14px; font-weight: 500;
+background: var(–surface); color: var(–text); outline: none; appearance: none;
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘10’ height=‘6’ viewBox=‘0 0 10 6’%3E%3Cpath d=‘M1 1l4 4 4-4’ stroke=’%238a8780’ stroke-width=‘1.5’ fill=‘none’ stroke-linecap=‘round’/%3E%3C/svg%3E”);
+background-repeat: no-repeat; background-position: right 14px center; margin-bottom: 16px;
+}
+.chart-card {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; padding: 14px; margin-bottom: 14px;
+}
+.chart-card h3 {
+font-size: 11px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+}
+.chart-wrap { position: relative; height: 200px; }
+.progress-table {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+}
+.progress-table h3 {
+font-size: 11px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em;
+padding: 12px 14px; border-bottom: 1px solid var(–border); background: var(–bg);
+}
+.prog-row {
+display: grid; grid-template-columns: 1.2fr 55px 45px 45px 40px 30px;
+gap: 4px; padding: 9px 14px; border-bottom: 1px solid var(–border);
+font-size: 12px; align-items: center;
+}
+.prog-row:last-child { border-bottom: none; }
+.prog-row.hdr {
+font-size: 9px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.05em; background: var(–bg);
+}
+.prog-label { font-family: var(–mono); font-size: 11px; color: var(–muted); }
+.prog-val { font-family: var(–mono); font-weight: 500; text-align: right; font-size: 12px; }
+.trend { text-align: center; font-size: 14px; }
+.trend.up { color: var(–green); }
+.trend.down { color: var(–red); }
+.trend.flat { color: var(–amber); }
+
+/* BODY TAB */
+.body-section {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+}
+.body-section-header {
+padding: 12px 14px; background: var(–bg);
+border-bottom: 1px solid var(–border);
+font-size: 11px; font-weight: 700; color: var(–text);
+text-transform: uppercase; letter-spacing: 0.06em;
+display: flex; justify-content: space-between; align-items: center;
+}
+.body-section-header span { color: var(–muted); font-weight: 400; font-size: 10px; text-transform: none; letter-spacing: 0; }
+.body-grid {
+display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(–border);
+}
+.body-field { background: var(–surface); padding: 11px 14px; }
+.body-field label {
+display: block; font-size: 10px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px;
+}
+.body-field input {
+width: 100%; border: none; outline: none;
+font-family: var(–mono); font-size: 16px; font-weight: 500;
+color: var(–text); background: transparent;
+}
+.body-field input::placeholder { color: #ddd; }
+.body-unit { font-size: 10px; color: var(–muted); margin-top: 2px; font-family: var(–mono); }
+
+.body-date-row {
+padding: 12px 14px; border-bottom: 1px solid var(–border);
+display: flex; align-items: center; gap: 10px;
+}
+.body-date-row label { font-size: 12px; font-weight: 600; color: var(–muted); white-space: nowrap; }
+.body-date-row input[type=“date”] {
+flex: 1; padding: 8px 10px; border: 1.5px solid var(–border);
+border-radius: 8px; font-family: var(–sans); font-size: 13px;
+background: var(–surface); color: var(–text); outline: none;
+}
+
+.save-body-btn {
+width: 100%; padding: 14px; background: var(–blue); color: #fff;
+border: none; border-radius: 12px; font-family: var(–sans);
+font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px;
+letter-spacing: 0.02em; transition: opacity 0.15s;
+}
+.save-body-btn:active { opacity: 0.8; }
+
+.body-history {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; overflow: hidden; margin-top: 16px;
+}
+.body-history-header {
+padding: 12px 14px; background: var(–bg);
+border-bottom: 1px solid var(–border);
+font-size: 11px; font-weight: 700; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em;
+}
+.body-row {
+padding: 10px 14px; border-bottom: 1px solid var(–border);
+font-size: 12px;
+}
+.body-row:last-child { border-bottom: none; }
+.body-row-date {
+font-family: var(–mono); font-size: 11px; color: var(–muted);
+margin-bottom: 6px; display: flex; justify-content: space-between;
+}
+.body-row-metrics {
+display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+.body-metric-pill {
+background: var(–bg); border-radius: 6px; padding: 5px 8px;
+font-size: 10px;
+}
+.body-metric-pill .bmp-label { color: var(–muted); font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
+.body-metric-pill .bmp-val { font-family: var(–mono); font-weight: 600; color: var(–text); font-size: 12px; }
+.delete-body { font-size: 11px; color: var(–red); cursor: pointer; }
+
+/* HISTORY TAB */
+.session-card {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; margin-bottom: 10px; overflow: hidden;
+}
+.session-header {
+display: flex; justify-content: space-between; align-items: center;
+padding: 12px 14px; background: var(–bg);
+border-bottom: 1px solid var(–border); cursor: pointer;
+}
+.session-tag {
+display: inline-block; font-size: 10px; font-weight: 600;
+background: var(–accent); color: #fff; padding: 2px 8px;
+border-radius: 100px; letter-spacing: 0.05em; margin-bottom: 3px;
+}
+.session-sub { font-family: var(–mono); font-size: 12px; color: var(–muted); }
+.session-toggle { color: var(–muted); font-size: 18px; transition: transform 0.2s; }
+.session-toggle.open { transform: rotate(180deg); }
+.session-body { display: none; }
+.session-body.open { display: block; }
+.session-ex-row {
+padding: 10px 14px; border-bottom: 1px solid var(–border);
+}
+.session-ex-row:last-child { border-bottom: none; }
+.session-ex-name { font-weight: 600; font-size: 12px; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+.pb-star { color: #ff8c00; font-size: 13px; }
+.session-ex-stats {
+display: flex; flex-wrap: wrap; gap: 6px;
+}
+.stat-pill {
+background: var(–bg); border-radius: 5px; padding: 3px 7px;
+font-size: 11px; font-family: var(–mono); color: var(–muted);
+}
+.session-ex-notes { font-size: 11px; color: var(–muted); margin-top: 5px; font-style: italic; }
+.delete-session {
+margin: 8px 14px 12px; padding: 8px; width: calc(100% - 28px);
+background: none; border: 1px solid #e0d0d0; border-radius: 8px;
+color: var(–red); font-size: 12px; font-family: var(–sans); cursor: pointer;
+}
+
+.empty-state { text-align: center; padding: 50px 20px; color: var(–muted); }
+.empty-state span { display: block; font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; line-height: 1.6; }
+.no-data { text-align: center; padding: 30px 20px; color: var(–muted); font-size: 14px; }
+.no-data span { display: block; font-size: 28px; margin-bottom: 8px; }
+
+.filter-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.filter-bar select {
+padding: 9px 10px; border: 1.5px solid var(–border); border-radius: 8px;
+font-family: var(–sans); font-size: 13px; background: var(–surface);
+color: var(–text); outline: none; appearance: none;
+background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘10’ height=‘6’ viewBox=‘0 0 10 6’%3E%3Cpath d=‘M1 1l4 4 4-4’ stroke=’%238a8780’ stroke-width=‘1.5’ fill=‘none’ stroke-linecap=‘round’/%3E%3C/svg%3E”);
+background-repeat: no-repeat; background-position: right 10px center;
+}
+
+/* BACKUP */
+.backup-section {
+background: var(–surface); border: 1.5px solid var(–border);
+border-radius: 12px; overflow: hidden; margin-bottom: 14px;
+}
+.backup-header {
+padding: 12px 14px; background: var(–bg); border-bottom: 1px solid var(–border);
+font-size: 11px; font-weight: 600; color: var(–muted);
+text-transform: uppercase; letter-spacing: 0.06em;
+}
+.backup-body { padding: 14px; }
+.backup-body p { font-size: 13px; color: var(–muted); margin-bottom: 12px; line-height: 1.5; }
+.backup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-export {
+padding: 12px; border-radius: 10px; border: none;
+background: var(–accent); color: #fff;
+font-family: var(–sans); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.btn-import {
+padding: 12px; border-radius: 10px; border: 1.5px solid var(–border);
+background: var(–surface); color: var(–text);
+font-family: var(–sans); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.backup-info {
+margin-top: 10px; padding: 10px 12px; background: var(–bg);
+border-radius: 8px; font-size: 12px; color: var(–muted); font-family: var(–mono);
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <h1>Gym Tracker 2026</h1>
+  <span id="sessionCount">0 sessions</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('log')">Log</div>
+  <div class="tab" onclick="switchTab('progress')">Progress</div>
+  <div class="tab" onclick="switchTab('body')">Body</div>
+  <div class="tab" onclick="switchTab('history')">History</div>
+  <div class="tab" onclick="switchTab('backup')">Backup</div>
+</div>
+
+<!-- LOG TAB -->
+
+<div id="view-log" class="view active">
+  <div class="selector-row three">
+    <div class="sel-group"><label>Month</label><select id="logMonth" onchange="onLogMonthChange()"></select></div>
+    <div class="sel-group"><label>Week</label><select id="logWeek" onchange="onLogWeekChange()"></select></div>
+    <div class="sel-group"><label>Day</label><select id="logDaySelect" onchange="onLogDayChange()"></select></div>
+  </div>
+  <div class="week-badge" id="weekBadge">—</div>
+  <div id="exerciseCards"></div>
+  <button class="save-btn" onclick="saveSession()">Save Session</button>
+</div>
+
+<!-- PROGRESS TAB -->
+
+<div id="view-progress" class="view">
+  <div class="exercise-picker">
+    <label>Exercise</label>
+    <select id="exerciseSelect" onchange="renderProgress()"></select>
+  </div>
+  <div class="chart-card"><h3>Weight (kg)</h3><div class="chart-wrap"><canvas id="weightChart"></canvas></div></div>
+  <div class="chart-card"><h3>Reps</h3><div class="chart-wrap"><canvas id="repsChart"></canvas></div></div>
+  <div class="chart-card"><h3>RPE (Effort 1–10)</h3><div class="chart-wrap"><canvas id="rpeChart"></canvas></div></div>
+  <div class="progress-table" id="progressTable"></div>
+</div>
+
+<!-- BODY TAB -->
+
+<div id="view-body" class="view">
+  <div class="body-section">
+    <div class="body-section-header">
+      Weekly Body Metrics
+      <span>Log every Wednesday</span>
+    </div>
+    <div class="body-date-row">
+      <label>Date</label>
+      <input type="date" id="bodyDate">
+    </div>
+    <div class="body-grid">
+      <div class="body-field"><label>Body Weight</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_weight"><div class="body-unit">lbs</div></div>
+      <div class="body-field"><label>BMI</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_bmi"><div class="body-unit">kg/m²</div></div>
+      <div class="body-field"><label>Body Fat</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_fat"><div class="body-unit">%</div></div>
+      <div class="body-field"><label>Body Water</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_water"><div class="body-unit">%</div></div>
+      <div class="body-field"><label>Muscle</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_muscle"><div class="body-unit">%</div></div>
+      <div class="body-field"><label>Bone Mass</label><input type="number" inputmode="decimal" step="0.1" placeholder="0.0" id="bw_bone"><div class="body-unit">%</div></div>
+      <div class="body-field"><label>BMR</label><input type="number" inputmode="decimal" step="1" placeholder="0" id="bw_bmr"><div class="body-unit">kcal/day</div></div>
+      <div class="body-field"><label>AMR</label><input type="number" inputmode="decimal" step="1" placeholder="0" id="bw_amr"><div class="body-unit">kcal/day</div></div>
+      <div class="body-field"><label>Metabolic Age</label><input type="number" inputmode="decimal" step="1" placeholder="0" id="bw_meta"><div class="body-unit">years</div></div>
+    </div>
+  </div>
+  <button class="save-body-btn" onclick="saveBodyMetrics()">Save Body Metrics</button>
+  <div class="chart-card" style="margin-top:16px"><h3>Body Weight (lbs)</h3><div class="chart-wrap"><canvas id="bodyWeightChart"></canvas></div></div>
+  <div class="chart-card"><h3>Body Fat %</h3><div class="chart-wrap"><canvas id="bodyFatChart"></canvas></div></div>
+  <div class="chart-card"><h3>Muscle %</h3><div class="chart-wrap"><canvas id="bodyMuscleChart"></canvas></div></div>
+  <div class="body-history">
+    <div class="body-history-header">History</div>
+    <div id="bodyHistoryList"></div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+
+<div id="view-history" class="view">
+  <div class="filter-bar">
+    <select id="histFilterMonth" onchange="renderHistory()"><option value="">All Months</option></select>
+    <select id="histFilterDay" onchange="renderHistory()">
+      <option value="">All Days</option>
+      <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+      <option>Thursday</option><option>Friday</option>
+    </select>
+  </div>
+  <div id="sessionList"></div>
+</div>
+
+<!-- BACKUP TAB -->
+
+<div id="view-backup" class="view">
+  <div class="backup-section">
+    <div class="backup-header">📤 Export Data</div>
+    <div class="backup-body">
+      <p>Save all your training and body data. Export once a month to keep a safe copy.</p>
+      <div class="backup-btns">
+        <button class="btn-export" onclick="exportData()">Export Backup</button>
+        <button class="btn-import" onclick="document.getElementById('importFile').click()">Import Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+      <div class="backup-info" id="backupInfo">Loading...</div>
+    </div>
+  </div>
+  <div class="backup-section">
+    <div class="backup-header">ℹ️ How to Back Up</div>
+    <div class="backup-body">
+      <p><strong>To export:</strong> Tap "Export Backup" — a file downloads to your device.</p>
+      <p style="margin-top:8px"><strong>To restore:</strong> Tap "Import Backup", select your saved file.</p>
+      <p style="margin-top:8px"><strong>New phone:</strong> Export on old phone, send file to yourself, import on new phone.</p>
+      <p style="margin-top:8px; color:var(--red)"><strong>⚠️ Importing replaces all current data.</strong> Export first.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CALENDAR ─────────────────────────────────────────────────
+const CALENDAR_2026 = {
+  January:[{week:1,label:"Week 1 — 05–09 Jan",mon:"2026-01-05",fri:"2026-01-09"},{week:2,label:"Week 2 — 12–16 Jan",mon:"2026-01-12",fri:"2026-01-16"},{week:3,label:"Week 3 — 19–23 Jan",mon:"2026-01-19",fri:"2026-01-23"},{week:4,label:"Week 4 — 26–30 Jan",mon:"2026-01-26",fri:"2026-01-30"}],
+  February:[{week:1,label:"Week 1 — 02–06 Feb",mon:"2026-02-02",fri:"2026-02-06"},{week:2,label:"Week 2 — 09–13 Feb",mon:"2026-02-09",fri:"2026-02-13"},{week:3,label:"Week 3 — 16–20 Feb",mon:"2026-02-16",fri:"2026-02-20"},{week:4,label:"Week 4 — 23–27 Feb",mon:"2026-02-23",fri:"2026-02-27"}],
+  March:[{week:1,label:"Week 1 — 02–06 Mar",mon:"2026-03-02",fri:"2026-03-06"},{week:2,label:"Week 2 — 09–13 Mar",mon:"2026-03-09",fri:"2026-03-13"},{week:3,label:"Week 3 — 16–20 Mar",mon:"2026-03-16",fri:"2026-03-20"},{week:4,label:"Week 4 — 23–27 Mar",mon:"2026-03-23",fri:"2026-03-27"},{week:5,label:"Week 5 — 30 Mar–03 Apr",mon:"2026-03-30",fri:"2026-04-03"}],
+  April:[{week:1,label:"Week 1 — 06–10 Apr",mon:"2026-04-06",fri:"2026-04-10"},{week:2,label:"Week 2 — 13–17 Apr",mon:"2026-04-13",fri:"2026-04-17"},{week:3,label:"Week 3 — 20–24 Apr",mon:"2026-04-20",fri:"2026-04-24"},{week:4,label:"Week 4 — 27 Apr–01 May",mon:"2026-04-27",fri:"2026-05-01"}],
+  May:[{week:1,label:"Week 1 — 04–08 May",mon:"2026-05-04",fri:"2026-05-08"},{week:2,label:"Week 2 — 11–15 May",mon:"2026-05-11",fri:"2026-05-15"},{week:3,label:"Week 3 — 18–22 May",mon:"2026-05-18",fri:"2026-05-22"},{week:4,label:"Week 4 — 25–29 May",mon:"2026-05-25",fri:"2026-05-29"}],
+  June:[{week:1,label:"Week 1 — 01–05 Jun",mon:"2026-06-01",fri:"2026-06-05"},{week:2,label:"Week 2 — 08–12 Jun",mon:"2026-06-08",fri:"2026-06-12"},{week:3,label:"Week 3 — 15–19 Jun",mon:"2026-06-15",fri:"2026-06-19"},{week:4,label:"Week 4 — 22–26 Jun",mon:"2026-06-22",fri:"2026-06-26"},{week:5,label:"Week 5 — 29 Jun–03 Jul",mon:"2026-06-29",fri:"2026-07-03"}],
+  July:[{week:1,label:"Week 1 — 06–10 Jul",mon:"2026-07-06",fri:"2026-07-10"},{week:2,label:"Week 2 — 13–17 Jul",mon:"2026-07-13",fri:"2026-07-17"},{week:3,label:"Week 3 — 20–24 Jul",mon:"2026-07-20",fri:"2026-07-24"},{week:4,label:"Week 4 — 27–31 Jul",mon:"2026-07-27",fri:"2026-07-31"}],
+  August:[{week:1,label:"Week 1 — 03–07 Aug",mon:"2026-08-03",fri:"2026-08-07"},{week:2,label:"Week 2 — 10–14 Aug",mon:"2026-08-10",fri:"2026-08-14"},{week:3,label:"Week 3 — 17–21 Aug",mon:"2026-08-17",fri:"2026-08-21"},{week:4,label:"Week 4 — 24–28 Aug",mon:"2026-08-24",fri:"2026-08-28"},{week:5,label:"Week 5 — 31 Aug–04 Sep",mon:"2026-08-31",fri:"2026-09-04"}],
+  September:[{week:1,label:"Week 1 — 07–11 Sep",mon:"2026-09-07",fri:"2026-09-11"},{week:2,label:"Week 2 — 14–18 Sep",mon:"2026-09-14",fri:"2026-09-18"},{week:3,label:"Week 3 — 21–25 Sep",mon:"2026-09-21",fri:"2026-09-25"},{week:4,label:"Week 4 — 28 Sep–02 Oct",mon:"2026-09-28",fri:"2026-10-02"}],
+  October:[{week:1,label:"Week 1 — 05–09 Oct",mon:"2026-10-05",fri:"2026-10-09"},{week:2,label:"Week 2 — 12–16 Oct",mon:"2026-10-12",fri:"2026-10-16"},{week:3,label:"Week 3 — 19–23 Oct",mon:"2026-10-19",fri:"2026-10-23"},{week:4,label:"Week 4 — 26–30 Oct",mon:"2026-10-26",fri:"2026-10-30"}],
+  November:[{week:1,label:"Week 1 — 02–06 Nov",mon:"2026-11-02",fri:"2026-11-06"},{week:2,label:"Week 2 — 09–13 Nov",mon:"2026-11-09",fri:"2026-11-13"},{week:3,label:"Week 3 — 16–20 Nov",mon:"2026-11-16",fri:"2026-11-20"},{week:4,label:"Week 4 — 23–27 Nov",mon:"2026-11-23",fri:"2026-11-27"},{week:5,label:"Week 5 — 30 Nov–04 Dec",mon:"2026-11-30",fri:"2026-12-04"}],
+  December:[{week:1,label:"Week 1 — 07–11 Dec",mon:"2026-12-07",fri:"2026-12-11"},{week:2,label:"Week 2 — 14–18 Dec",mon:"2026-12-14",fri:"2026-12-18"},{week:3,label:"Week 3 — 21–25 Dec",mon:"2026-12-21",fri:"2026-12-25"},{week:4,label:"Week 4 — 28–31 Dec",mon:"2026-12-28",fri:"2026-12-31"}]
+};
+const MONTHS = Object.keys(CALENDAR_2026);
+const DAYS_OF_WEEK = ["Monday","Tuesday","Wednesday","Thursday","Friday"];
+const DAY_OFFSET = {Monday:0,Tuesday:1,Wednesday:2,Thursday:3,Friday:4};
+
+// ── SAUNA ─────────────────────────────────────────────────────
+const SAUNA_STEPS = [
+  {time:"5 min",  text:"Warm-up — light movement or cool/lukewarm shower before sauna."},
+  {time:"15 min", text:"Sauna at a comfortable, non-extreme temperature with relaxed nasal breathing."},
+  {time:"2 min",  text:"Cool-down — step out, sit or walk slowly, cool air or lukewarm/cool shower."},
+  {time:"8 min",  text:"Optional second sauna bout if you still feel good."},
+  {time:"After",  text:"Shower afterwards and hydrate well before and after."}
+];
+
+// ── CARDIO CONFIG ─────────────────────────────────────────────
+const CARDIO_CONFIG = {
+  Monday: {
+    type: "treadmill",
+    icon: "🏃",
+    title: "Running — Treadmill",
+    subtitle: "Log your cardio before lifting",
+    fields: [
+      {id:"duration",    label:"Duration",      placeholder:"30:00", unit:"MM:SS"},
+      {id:"distance",    label:"Distance",      placeholder:"0.0",   unit:"km"},
+      {id:"speed",       label:"Avg Speed",     placeholder:"0.0",   unit:"km/h"},
+      {id:"max_speed",   label:"Max Speed",     placeholder:"0.0",   unit:"km/h"},
+      {id:"incline",     label:"Incline",       placeholder:"0.0",   unit:"% grade"},
+      {id:"pace",        label:"Avg Pace",      placeholder:"0:00",  unit:"min/km"},
+      {id:"calories",    label:"Calories",      placeholder:"0",     unit:"kcal"},
+      {id:"heart_rate",  label:"Avg Heart Rate",placeholder:"0",     unit:"bpm"},
+      {id:"max_hr",      label:"Max Heart Rate",placeholder:"0",     unit:"bpm"},
+      {id:"steps",       label:"Steps",         placeholder:"0",     unit:"count"},
+      {id:"cadence",     label:"Cadence",       placeholder:"0",     unit:"spm"},
+      {id:"mets",        label:"METs",          placeholder:"0.0",   unit:"metabolic eq"}
+    ]
+  },
+  Wednesday: {
+    type: "rowing",
+    icon: "🚣",
+    title: "Rowing Machine",
+    subtitle: "Log your cardio before lifting",
+    fields: [
+      {id:"duration",    label:"Duration",       placeholder:"20:00", unit:"MM:SS"},
+      {id:"distance",    label:"Distance",       placeholder:"0",     unit:"metres"},
+      {id:"split",       label:"Split (500m)",   placeholder:"0:00",  unit:"min/500m"},
+      {id:"stroke_rate", label:"Stroke Rate",    placeholder:"0",     unit:"spm"},
+      {id:"total_strokes",label:"Total Strokes", placeholder:"0",     unit:"count"},
+      {id:"power",       label:"Avg Power",      placeholder:"0",     unit:"watts"},
+      {id:"calories",    label:"Calories",       placeholder:"0",     unit:"kcal"},
+      {id:"cal_per_hr",  label:"Cal/Hour",       placeholder:"0",     unit:"kcal/hr"},
+      {id:"heart_rate",  label:"Avg Heart Rate", placeholder:"0",     unit:"bpm"},
+      {id:"max_hr",      label:"Max Heart Rate", placeholder:"0",     unit:"bpm"},
+      {id:"drag_factor", label:"Drag Factor",    placeholder:"0",     unit:"factor"},
+      {id:"mets",        label:"METs",           placeholder:"0.0",   unit:"metabolic eq"}
+    ]
+  },
+  Friday: {
+    type: "cycling",
+    icon: "🚴",
+    title: "Cycling Machine",
+    subtitle: "Log your cardio before lifting",
+    fields: [
+      {id:"duration",    label:"Duration",       placeholder:"30:00", unit:"MM:SS"},
+      {id:"distance",    label:"Distance",       placeholder:"0.0",   unit:"km"},
+      {id:"speed",       label:"Avg Speed",      placeholder:"0.0",   unit:"km/h"},
+      {id:"max_speed",   label:"Max Speed",      placeholder:"0.0",   unit:"km/h"},
+      {id:"cadence",     label:"Cadence",        placeholder:"0",     unit:"rpm"},
+      {id:"max_cadence", label:"Max Cadence",    placeholder:"0",     unit:"rpm"},
+      {id:"power",       label:"Avg Power",      placeholder:"0",     unit:"watts"},
+      {id:"max_power",   label:"Max Power",      placeholder:"0",     unit:"watts"},
+      {id:"resistance",  label:"Resistance",     placeholder:"0",     unit:"level"},
+      {id:"calories",    label:"Calories",       placeholder:"0",     unit:"kcal"},
+      {id:"heart_rate",  label:"Avg Heart Rate", placeholder:"0",     unit:"bpm"},
+      {id:"max_hr",      label:"Max Heart Rate", placeholder:"0",     unit:"bpm"}
+    ]
+  }
+};
+
+// ── EXERCISE DATA ─────────────────────────────────────────────
+const DAY_DATA = {
+  Monday:{label:"Push A — Chest Emphasis",sauna:true,exercises:[
+    {name:"Flat Barbell Bench Press",target:"Pectoralis major (sternal and clavicular fibres)",synergist:"Anterior deltoid, Triceps brachii, Coracobrachialis",stabiliser:"Rotator cuff, Serratus anterior, Trapezius (mid & lower), Biceps brachii, Core muscles",yt:"https://www.youtube.com/results?search_query=flat+barbell+bench+press+proper+form+tutorial"},
+    {name:"Incline Dumbbell Press",target:"Pectoralis major (clavicular / upper chest)",synergist:"Anterior deltoid, Triceps brachii",stabiliser:"Rotator cuff, Serratus anterior, Trapezius, Core muscles, Forearm and hand flexors",yt:"https://www.youtube.com/results?search_query=incline+dumbbell+press+proper+form+tutorial"},
+    {name:"Cable Chest Fly",target:"Pectoralis major (sternal and clavicular fibres)",synergist:"Anterior deltoid, Coracobrachialis, Biceps brachii (short head)",stabiliser:"Rotator cuff, Serratus anterior, Rhomboids, Levator scapulae, Latissimus dorsi, Core stabilisers, Wrist and forearm flexors",yt:"https://www.youtube.com/results?search_query=cable+chest+fly+proper+form+tutorial"},
+    {name:"Overhead Press (Barbell)",target:"Deltoid (primarily anterior and medial heads)",synergist:"Triceps brachii, Upper pectoralis major, Serratus anterior",stabiliser:"Rotator cuff, Trapezius (upper and lower), Levator scapulae, Core stabilisers, Leg and hip stabilisers",yt:"https://www.youtube.com/results?search_query=barbell+overhead+press+proper+form+tutorial"},
+    {name:"Lateral Raises (Dumbbell)",target:"Middle (lateral) deltoid",synergist:"Supraspinatus, Anterior and posterior deltoid",stabiliser:"Rotator cuff, Trapezius, Serratus anterior, Core stabilisers, Forearm and hand muscles",yt:"https://www.youtube.com/results?search_query=dumbbell+lateral+raise+proper+form+tutorial"},
+    {name:"Tricep Pushdown (Cable)",target:"Triceps brachii (lateral and medial heads, long head assisting)",synergist:"Anconeus",stabiliser:"Shoulder stabilisers, Latissimus dorsi, Core stabilisers, Wrist and forearm flexors",yt:"https://www.youtube.com/results?search_query=cable+tricep+pushdown+proper+form+tutorial"},
+    {name:"Standing Calf Raise",target:"Gastrocnemius (medial and lateral heads)",synergist:"Soleus, Plantaris",stabiliser:"Tibialis posterior, Peroneals, Tibialis anterior, Intrinsic foot muscles, Core and hip stabilisers",yt:"https://www.youtube.com/results?search_query=standing+calf+raise+proper+form+tutorial"},
+    {name:"Wrist Extension (Dumbbell)",target:"Wrist extensors (extensor carpi radialis longus & brevis, extensor carpi ulnaris)",synergist:"Extensor digitorum and other finger extensors",stabiliser:"Wrist flexors, Brachioradialis, Grip muscles, Shoulder and core stabilisers",yt:"https://www.youtube.com/results?search_query=dumbbell+wrist+extension+forearm+exercise+tutorial"}
+  ]},
+  Tuesday:{label:"Pull A — Back Emphasis + Core",sauna:true,exercises:[
+    {name:"Bent Over Row (Barbell)",target:"Latissimus dorsi, Middle trapezius, Rhomboids",synergist:"Posterior deltoid, Biceps brachii, Brachialis, Brachioradialis, Teres major",stabiliser:"Erector spinae, Deep core, Gluteus maximus, Hamstrings, Scapular stabilisers",yt:"https://www.youtube.com/results?search_query=barbell+bent+over+row+proper+form+tutorial"},
+    {name:"Seated Cable Row",target:"Latissimus dorsi, Middle trapezius, Rhomboids",synergist:"Posterior deltoid, Biceps brachii, Brachialis, Brachioradialis, Teres major",stabiliser:"Erector spinae, Deep core stabilisers, Scapular stabilisers, Forearm and hand flexors",yt:"https://www.youtube.com/results?search_query=seated+cable+row+proper+form+tutorial"},
+    {name:"Lat Pulldown (Wide Grip)",target:"Latissimus dorsi, Teres major",synergist:"Biceps brachii, Brachialis, Brachioradialis, Posterior deltoid, Middle & lower trapezius, Rhomboids, Infraspinatus, Pectoralis major (sternal)",stabiliser:"Rotator cuff, Core stabilisers, Forearm flexors, Scapular stabilisers",yt:"https://www.youtube.com/results?search_query=wide+grip+lat+pulldown+proper+form+tutorial"},
+    {name:"Bicep Curl (Barbell – Wide Grip)",target:"Biceps brachii, Brachialis",synergist:"Brachioradialis, Forearm flexors",stabiliser:"Wrist extensors, Shoulder stabilisers, Core stabilisers",yt:"https://www.youtube.com/results?search_query=wide+grip+barbell+bicep+curl+form+tutorial"},
+    {name:"Hammer Curls (Dumbbell)",target:"Brachialis, Brachioradialis",synergist:"Biceps brachii",stabiliser:"Wrist stabilisers, Forearm flexors and extensors, Shoulder and core stabilisers",yt:"https://www.youtube.com/results?search_query=dumbbell+hammer+curl+proper+form+tutorial"},
+    {name:"Cable Crunch",target:"Rectus abdominis (upper and lower segments)",synergist:"Internal and external obliques, Hip flexors",stabiliser:"Deep core (transverse abdominis), Erector spinae, Latissimus dorsi",yt:"https://www.youtube.com/results?search_query=cable+crunch+abs+proper+form+tutorial"},
+    {name:"Hanging Leg Raises",target:"Hip flexors (iliopsoas, rectus femoris), Lower rectus abdominis",synergist:"Obliques, Tensor fasciae latae",stabiliser:"Forearm and grip muscles, Latissimus dorsi, Rotator cuff, Scapular stabilisers, Deep core",yt:"https://www.youtube.com/results?search_query=hanging+leg+raise+proper+form+tutorial"}
+  ]},
+  Wednesday:{label:"Legs A — Quad Emphasis + Core",sauna:false,exercises:[
+    {name:"Barbell Back Squat",target:"Quadriceps (vastus lateralis, medialis, intermedius, rectus femoris), Gluteus maximus",synergist:"Hamstrings, Adductor magnus, Soleus, Gastrocnemius",stabiliser:"Erector spinae, Multifidus, Deep core, Gluteus medius & minimus, Upper back, Ankle stabilisers",yt:"https://www.youtube.com/results?search_query=barbell+back+squat+proper+form+tutorial"},
+    {name:"Leg Press (Machine)",target:"Quadriceps, Gluteus maximus",synergist:"Hamstrings, Adductor magnus",stabiliser:"Core stabilisers, Hip stabilisers, Calf muscles for ankle stability",yt:"https://www.youtube.com/results?search_query=leg+press+machine+proper+form+tutorial"},
+    {name:"Bulgarian Split Squat (Dumbbell)",target:"Quadriceps, Gluteus maximus",synergist:"Hamstrings, Adductors, Gastrocnemius and Soleus",stabiliser:"Gluteus medius & minimus, Deep core, Ankle stabilisers, Foot intrinsics, Upper-body stabilisers",yt:"https://www.youtube.com/results?search_query=bulgarian+split+squat+dumbbell+proper+form+tutorial"},
+    {name:"Leg Extension (Machine)",target:"Quadriceps (all four heads)",synergist:"None significant (isolation exercise)",stabiliser:"Hip flexors and core stabilisers",yt:"https://www.youtube.com/results?search_query=leg+extension+machine+proper+form+tutorial"},
+    {name:"Seated Calf Raise (Machine)",target:"Soleus",synergist:"Gastrocnemius",stabiliser:"Tibialis posterior, Peroneals, Intrinsic foot muscles, Core stabilisers",yt:"https://www.youtube.com/results?search_query=seated+calf+raise+machine+proper+form+tutorial"},
+    {name:"Tibialis Raise",target:"Tibialis anterior",synergist:"Extensor digitorum longus, Extensor hallucis longus",stabiliser:"Gastrocnemius & Soleus (antagonists), Peroneals, Intrinsic foot muscles, Hip and core stabilisers",yt:"https://www.youtube.com/results?search_query=tibialis+raise+exercise+tutorial"},
+    {name:"Pallof Press (Cable)",target:"Transverse abdominis and obliques (anti-rotation)",synergist:"Rectus abdominis, Erector spinae, Gluteus medius & minimus",stabiliser:"Deep core, Hip stabilisers, Shoulder stabilisers, Scapular stabilisers",yt:"https://www.youtube.com/results?search_query=pallof+press+cable+core+exercise+tutorial"}
+  ]},
+  Thursday:{label:"Push B — Shoulder Emphasis + Forearms",sauna:true,exercises:[
+    {name:"Seated Dumbbell Shoulder Press",target:"Deltoid (anterior and medial heads)",synergist:"Triceps brachii, Upper pectoralis major, Serratus anterior",stabiliser:"Rotator cuff, Trapezius, Levator scapulae, Core stabilisers, Scapular stabilisers, Forearm and hand muscles",yt:"https://www.youtube.com/results?search_query=seated+dumbbell+shoulder+press+proper+form+tutorial"},
+    {name:"Lateral Raises – Scapular Plane",target:"Middle deltoid",synergist:"Supraspinatus, Anterior and posterior deltoid",stabiliser:"Rotator cuff, Trapezius, Serratus anterior, Core stabilisers, Forearm and hand muscles",yt:"https://www.youtube.com/results?search_query=lateral+raise+scapular+plane+form+tutorial"},
+    {name:"Rear Delt Fly (Dumbbell)",target:"Posterior deltoid",synergist:"Rhomboids, Middle trapezius, Infraspinatus and teres minor",stabiliser:"Erector spinae, Core stabilisers, Scapular stabilisers, Forearm and hand muscles",yt:"https://www.youtube.com/results?search_query=dumbbell+rear+delt+fly+proper+form+tutorial"},
+    {name:"Face Pulls (Cable)",target:"Rear deltoids, Middle and lower trapezius",synergist:"Rhomboids, External rotators (infraspinatus, teres minor)",stabiliser:"Rotator cuff, Core stabilisers, Forearm and hand muscles, Lower-body stabilisers",yt:"https://www.youtube.com/results?search_query=cable+face+pulls+proper+form+tutorial"},
+    {name:"Close Grip Bench Press (Barbell)",target:"Triceps brachii (all heads, emphasis medial & lateral), Inner pectoralis major",synergist:"Anterior deltoid",stabiliser:"Rotator cuff, Serratus anterior, Trapezius, Core stabilisers, Wrist and forearm muscles",yt:"https://www.youtube.com/results?search_query=close+grip+bench+press+proper+form+tutorial"},
+    {name:"Lying Tricep Extension (Barbell)",target:"Triceps brachii (especially long head)",synergist:"Anconeus",stabiliser:"Shoulder stabilisers, Core stabilisers, Wrist and forearm muscles",yt:"https://www.youtube.com/results?search_query=lying+tricep+extension+skull+crusher+form+tutorial"},
+    {name:"Wrist Curl (Cable)",target:"Wrist flexors (flexor carpi radialis, ulnaris, palmaris longus)",synergist:"Flexor digitorum superficialis & profundus, Flexor pollicis longus",stabiliser:"Wrist extensors, Brachioradialis, Grip muscles, Shoulder and core stabilisers",yt:"https://www.youtube.com/results?search_query=cable+wrist+curl+forearm+exercise+tutorial"}
+  ]},
+  Friday:{label:"Pull B + Legs B — Posterior Chain + Core",sauna:true,exercises:[
+    {name:"Deadlift (Barbell)",target:"Gluteus maximus, Hamstrings (biceps femoris, semitendinosus, semimembranosus), Erector spinae",synergist:"Quadriceps, Adductor magnus, Trapezius (mid & upper), Latissimus dorsi, Rhomboids",stabiliser:"Deep core, Forearm flexors and grip, Scapular stabilisers, Gluteus medius & minimus, Calf muscles",yt:"https://www.youtube.com/results?search_query=barbell+deadlift+proper+form+tutorial"},
+    {name:"Romanian Deadlift (Barbell)",target:"Hamstrings (biceps femoris, semitendinosus, semimembranosus), Gluteus maximus",synergist:"Adductor magnus, Erector spinae",stabiliser:"Deep core, Latissimus dorsi, Forearm and grip muscles, Scapular stabilisers, Calf and foot stabilisers",yt:"https://www.youtube.com/results?search_query=romanian+deadlift+proper+form+tutorial"},
+    {name:"Hip Thrust (Barbell)",target:"Gluteus maximus",synergist:"Hamstrings, Quadriceps (maintain knee angle)",stabiliser:"Core stabilisers, Erector spinae, Gluteus medius & minimus, Foot and ankle stabilisers",yt:"https://www.youtube.com/results?search_query=barbell+hip+thrust+proper+form+tutorial"},
+    {name:"Leg Curl (Machine)",target:"Hamstrings (biceps femoris, semitendinosus, semimembranosus)",synergist:"Gastrocnemius",stabiliser:"Hip stabilisers, Core stabilisers, Calf and foot stabilisers",yt:"https://www.youtube.com/results?search_query=leg+curl+machine+proper+form+tutorial"},
+    {name:"Seated Hip Adduction (Machine)",target:"Adductor magnus, Adductor longus, Adductor brevis, Pectineus, Gracilis",synergist:"Gluteus maximus (adduction component)",stabiliser:"Core stabilisers, Hip abductors (antagonists), Deep hip stabilisers",yt:"https://www.youtube.com/results?search_query=seated+hip+adduction+machine+proper+form+tutorial"},
+    {name:"Seated Hip Abduction (Machine)",target:"Gluteus medius, Gluteus minimus",synergist:"Tensor fasciae latae",stabiliser:"Core stabilisers, Deep hip rotators, Adductor group (antagonist stabilisers)",yt:"https://www.youtube.com/results?search_query=seated+hip+abduction+machine+proper+form+tutorial"},
+    {name:"Pull Ups / Assisted Pull Ups",target:"Latissimus dorsi",synergist:"Biceps brachii, Brachialis, Brachioradialis, Teres major, Rhomboids, Mid & lower trapezius, Posterior deltoid",stabiliser:"Rotator cuff, Core stabilisers, Forearm and grip muscles, Scapular stabilisers",yt:"https://www.youtube.com/results?search_query=pull+ups+proper+form+tutorial+back"},
+    {name:"Standing Shrugs (Barbell)",target:"Upper trapezius",synergist:"Levator scapulae, Middle trapezius",stabiliser:"Forearm and grip muscles, Core stabilisers, Deep neck flexors and extensors",yt:"https://www.youtube.com/results?search_query=barbell+shrugs+proper+form+tutorial"},
+    {name:"Landmine Twists",target:"Obliques (internal and external)",synergist:"Rectus abdominis, Erector spinae, Gluteus medius & minimus, Hip rotators",stabiliser:"Deep core, Scapular stabilisers, Shoulder stabilisers, Lower-body stabilisers",yt:"https://www.youtube.com/results?search_query=landmine+twists+obliques+core+tutorial"}
+  ]}
+};
+
+const DAY_EXERCISES = {};
+Object.entries(DAY_DATA).forEach(([day,data]) => { DAY_EXERCISES[day] = data.exercises.map(e=>e.name); });
+
+// ── STATE ─────────────────────────────────────────────────────
+let currentDay = "Monday";
+let wChart=null, repsChartInst=null, rpeChartInst=null;
+let bwChart=null, bfChart=null, bmChart=null;
+
+// ── STORAGE ───────────────────────────────────────────────────
+function getSessions(){try{return JSON.parse(localStorage.getItem('gymSessions2026')||'[]');}catch(e){return[];}}
+function saveSessions(s){localStorage.setItem('gymSessions2026',JSON.stringify(s));updateSessionCount();}
+function getBodyData(){try{return JSON.parse(localStorage.getItem('gymBody2026')||'[]');}catch(e){return[];}}
+function saveBodyData(d){localStorage.setItem('gymBody2026',JSON.stringify(d));}
+function updateSessionCount(){const n=getSessions().length;document.getElementById('sessionCount').textContent=n+' session'+(n!==1?'s':'');}
+
+// ── INIT ──────────────────────────────────────────────────────
+function init(){
+  buildLogSelectors();
+  populateExerciseSelect();
+  populateHistoryFilter();
+  updateSessionCount();
+  const now=new Date();
+  const mn=now.toLocaleString('en-GB',{month:'long'});
+  const ms=document.getElementById('logMonth');
+  if([...ms.options].find(o=>o.value===mn)) ms.value=mn;
+  onLogMonthChange();
+  const bd=new Date();
+  while(bd.getDay()!==3) bd.setDate(bd.getDate()+1);
+  document.getElementById('bodyDate').value=bd.toISOString().split('T')[0];
+}
+
+// ── LOG SELECTORS ─────────────────────────────────────────────
+function buildLogSelectors(){
+  const ms=document.getElementById('logMonth');
+  MONTHS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;ms.appendChild(o);});
+  const ds=document.getElementById('logDaySelect');
+  DAYS_OF_WEEK.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ds.appendChild(o);});
+}
+function onLogMonthChange(){
+  const month=document.getElementById('logMonth').value;
+  const ws=CALENDAR_2026[month];
+  const wSel=document.getElementById('logWeek');
+  wSel.innerHTML='';
+  ws.forEach(w=>{const o=document.createElement('option');o.value=w.week;o.textContent=w.label;wSel.appendChild(o);});
+  onLogWeekChange();
+}
+function onLogWeekChange(){
+  const month=document.getElementById('logMonth').value;
+  const wn=parseInt(document.getElementById('logWeek').value);
+  const wd=CALENDAR_2026[month].find(w=>w.week===wn);
+  document.getElementById('weekBadge').textContent=month+' · '+(wd?wd.label:'');
+  onLogDayChange();
+}
+function onLogDayChange(){
+  currentDay=document.getElementById('logDaySelect').value;
+  renderExerciseCards();
+  prefillFromSaved();
+}
+function getSelectedDate(){
+  const month=document.getElementById('logMonth').value;
+  const wn=parseInt(document.getElementById('logWeek').value);
+  const wd=CALENDAR_2026[month].find(w=>w.week===wn);
+  if(!wd)return null;
+  const d=new Date(wd.mon+'T00:00:00');
+  d.setDate(d.getDate()+DAY_OFFSET[currentDay]);
+  return d.toISOString().split('T')[0];
+}
+function getSessionKey(){
+  return document.getElementById('logMonth').value+'_W'+document.getElementById('logWeek').value+'_'+currentDay;
+}
+function prefillFromSaved(){
+  const key=getSessionKey();
+  const ex=getSessions().find(s=>s.key===key);
+  document.querySelectorAll('.exercise-card input, .exercise-card textarea').forEach(i=>i.value='');
+  document.querySelectorAll('.rpe-val').forEach(el=>el.textContent='5');
+  document.querySelectorAll('input[type=range]').forEach(el=>el.value=5);
+  document.querySelectorAll('.pb-badge').forEach(el=>el.classList.remove('active'));
+  // Prefill cardio
+  document.querySelectorAll('.cardio-field input, .cardio-notes-row textarea').forEach(i=>i.value='');
+  if(ex){
+    DAY_EXERCISES[currentDay].forEach(name=>{
+      const entry=ex.exercises[name];
+      if(!entry)return;
+      const set=(t,v)=>{const el=document.querySelector(`[data-ex="${name}"][data-type="${t}"]`);if(el&&v!==null&&v!==undefined)el.value=v;};
+      set('weight',entry.weight);set('time',entry.time);set('sets',entry.sets);set('reps',entry.reps);
+      set('rest',entry.rest);set('notes',entry.notes);
+      if(entry.rpe){
+        const rs=document.querySelector(`[data-ex="${name}"][data-type="rpe"]`);
+        const rv=document.querySelector(`[data-ex="${name}"][data-type="rpe-val"]`);
+        if(rs){rs.value=entry.rpe;if(rv)rv.textContent=entry.rpe;}
+      }
+      if(entry.pb){
+        const pb=document.querySelector(`[data-ex="${name}"][data-type="pb"]`);
+        if(pb)pb.classList.add('active');
+      }
+    });
+    // Prefill cardio data
+    if(ex.cardio && CARDIO_CONFIG[currentDay]){
+      const cfg=CARDIO_CONFIG[currentDay];
+      cfg.fields.forEach(f=>{
+        const el=document.querySelector(`[data-cardio="${currentDay}"][data-field="${f.id}"]`);
+        if(el && ex.cardio[f.id]) el.value=ex.cardio[f.id];
+      });
+      const notesEl=document.querySelector(`[data-cardio-notes="${currentDay}"]`);
+      if(notesEl && ex.cardio.notes) notesEl.value=ex.cardio.notes;
+    }
+  }
+}
+
+// ── RENDER CARDIO BOX ─────────────────────────────────────────
+function renderCardioBox(day){
+  const cfg = CARDIO_CONFIG[day];
+  if(!cfg) return '';
+
+  // Split fields into rows of 2
+  const fieldHTML = cfg.fields.map(f => `
+    <div class="cardio-field">
+      <label>${f.label}</label>
+      <input type="text" inputmode="decimal" placeholder="${f.placeholder}"
+             data-cardio="${day}" data-field="${f.id}">
+      <div class="c-unit">${f.unit}</div>
+    </div>`).join('');
+
+  return `
+  <div class="cardio-card ${cfg.type}">
+    <div class="cardio-header">
+      <div class="cardio-icon">${cfg.icon}</div>
+      <div class="cardio-title-block">
+        <div class="cardio-title">${cfg.title}</div>
+        <div class="cardio-subtitle">${cfg.subtitle}</div>
+      </div>
+    </div>
+    <div class="cardio-grid">${fieldHTML}</div>
+    <div class="cardio-notes-row">
+      <label>Notes</label>
+      <textarea rows="2" placeholder="How it felt, intervals used, programme setting..." data-cardio-notes="${day}"></textarea>
+
+```
+</div>
+```
+
+  </div>`;
+}
+
+// ── RENDER EXERCISE CARDS ─────────────────────────────────────
+function renderExerciseCards(){
+const container=document.getElementById(‘exerciseCards’);
+container.innerHTML=’’;
+const dayInfo=DAY_DATA[currentDay];
+
+const badge=document.createElement(‘div’);
+badge.style.cssText=‘font-size:11px;font-weight:700;color:var(–muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;’;
+badge.textContent=dayInfo.label;
+container.appendChild(badge);
+
+// Inject cardio box if applicable
+if(CARDIO_CONFIG[currentDay]){
+const div=document.createElement(‘div’);
+div.innerHTML=renderCardioBox(currentDay);
+container.appendChild(div.firstElementChild);
+}
+
+dayInfo.exercises.forEach((ex,idx)=>{
+const card=document.createElement(‘div’);
+card.className=‘exercise-card’;
+const mid=‘m’+idx+currentDay.replace(/\s/g,’’);
+const did=‘d’+idx+currentDay.replace(/\s/g,’’);
+card.innerHTML=` <div class="exercise-card-header"> <div class="exercise-name-block"> <div class="exercise-num">${idx+1}</div> <div class="exercise-name">${ex.name}</div> <div class="exercise-badges"> <div class="muscle-toggle" onclick="toggleMuscle('${mid}')">▸ Muscles</div> <div class="pb-badge" data-ex="${ex.name}" data-type="pb" onclick="togglePB(this)">⭐ PB</div> </div> </div> <a class="yt-btn" href="${ex.yt}" target="_blank" rel="noopener">▶ How To</a> </div> <div class="muscle-info" id="${mid}"> <div class="muscle-row"><span class="muscle-label">Target: </span><span class="muscle-target">${ex.target}</span></div> <div class="muscle-row"><span class="muscle-label">Synergist: </span><span class="muscle-syn">${ex.synergist}</span></div> <div class="muscle-row"><span class="muscle-label">Stabiliser: </span><span class="muscle-stab">${ex.stabiliser}</span></div> </div> <div class="primary-inputs"> <div class="input-group"> <label>Weight (kg)</label> <input type="number" inputmode="decimal" step="0.5" placeholder="0.0" data-ex="${ex.name}" data-type="weight"> </div> <div class="input-group"> <label>Time (MM:SS)</label> <input type="text" inputmode="numeric" placeholder="0:00" data-ex="${ex.name}" data-type="time"> </div> </div> <div class="detail-toggle" id="dt${did}" onclick="toggleDetail('${did}')"> <span class="arrow">▼</span> Sets · Reps · Rest · RPE · Notes </div> <div class="detail-inputs" id="di${did}"> <div class="detail-grid-three"> <div class="input-group"> <label>Sets</label> <input type="number" inputmode="numeric" placeholder="0" data-ex="${ex.name}" data-type="sets"> </div> <div class="input-group"> <label>Reps</label> <input type="number" inputmode="numeric" placeholder="0" data-ex="${ex.name}" data-type="reps"> </div> <div class="input-group"> <label>Rest (MM:SS)</label> <input type="text" inputmode="numeric" placeholder="1:30" data-ex="${ex.name}" data-type="rest"> </div> </div> <div class="full-width-group"> <label style="display:block;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">RPE — Rate of Perceived Exertion</label> <div class="rpe-wrap"> <input type="range" min="1" max="10" value="5" data-ex="${ex.name}" data-type="rpe" oninput="this.nextElementSibling.textContent=this.value"> <div class="rpe-val" data-ex="${ex.name}" data-type="rpe-val">5</div> </div> <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:2px;font-family:var(--mono);"> <span>1 Easy</span><span>5 Moderate</span><span>10 Max</span> </div> </div> <div class="full-width-group" style="border-top:1px solid var(--border);"> <label style="display:block;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Notes</label> <textarea placeholder="Form notes, how it felt, adjustments..." rows="2" data-ex="${ex.name}" data-type="notes"></textarea> </div> </div>`;
+container.appendChild(card);
+});
+
+if(dayInfo.sauna){
+const sauna=document.createElement(‘div’);
+sauna.className=‘sauna-card’;
+const steps=SAUNA_STEPS.map((s,i)=>` <div class="sauna-step"> <div class="sauna-check" id="sc_${currentDay}_${i}" onclick="toggleSauna('sc_${currentDay}_${i}')"></div> <div class="sauna-step-text"><span class="sauna-time">${s.time}</span> — ${s.text}</div> </div>`).join(’’);
+sauna.innerHTML=` <div class="sauna-header"><span>🔥</span> <div><div class="sauna-title">30 Min Sauna Detox Protocol</div><div class="sauna-subtitle">Post-session recovery</div></div> </div> <div class="sauna-body">${steps} <div class="sauna-warning">⚠️ Stop immediately if you feel dizzy, nauseous or unwell.</div> </div>`;
+container.appendChild(sauna);
+}
+}
+
+function toggleMuscle(id){
+const el=document.getElementById(id);
+el.classList.toggle(‘open’);
+el.previousElementSibling.querySelector(’.muscle-toggle’).textContent=el.classList.contains(‘open’)?‘▾ Muscles’:‘▸ Muscles’;
+}
+function toggleDetail(did){
+document.getElementById(‘di’+did).classList.toggle(‘open’);
+document.getElementById(‘dt’+did).classList.toggle(‘open’);
+}
+function togglePB(el){el.classList.toggle(‘active’);}
+function toggleSauna(id){const el=document.getElementById(id);el.classList.toggle(‘checked’);el.textContent=el.classList.contains(‘checked’)?‘✓’:’’;}
+
+// ── SAVE SESSION ──────────────────────────────────────────────
+function saveSession(){
+const key=getSessionKey();
+const date=getSelectedDate();
+const month=document.getElementById(‘logMonth’).value;
+const wn=parseInt(document.getElementById(‘logWeek’).value);
+const wd=CALENDAR_2026[month].find(w=>w.week===wn);
+const exercises={};
+let hasData=false;
+
+DAY_EXERCISES[currentDay].forEach(name=>{
+const g=(t)=>{const el=document.querySelector(`[data-ex="${name}"][data-type="${t}"]`);return el?el.value.trim():null;};
+const w=g(‘weight’),t=g(‘time’),sets=g(‘sets’),reps=g(‘reps’),rest=g(‘rest’),notes=g(‘notes’);
+const rpeEl=document.querySelector(`[data-ex="${name}"][data-type="rpe"]`);
+const pbEl=document.querySelector(`[data-ex="${name}"][data-type="pb"]`);
+const rpe=rpeEl?parseInt(rpeEl.value):5;
+const pb=pbEl?pbEl.classList.contains(‘active’):false;
+if(w||t||sets||reps||notes||pb){
+exercises[name]={weight:w?parseFloat(w):null,time:t||null,sets:sets?parseInt(sets):null,reps:reps?parseInt(reps):null,rest:rest||null,rpe,pb,notes:notes||null};
+hasData=true;
+}
+});
+
+// Collect cardio data
+let cardioData = null;
+if(CARDIO_CONFIG[currentDay]){
+const cfg=CARDIO_CONFIG[currentDay];
+const cd={};
+let hasCardio=false;
+cfg.fields.forEach(f=>{
+const el=document.querySelector(`[data-cardio="${currentDay}"][data-field="${f.id}"]`);
+if(el && el.value.trim()){cd[f.id]=el.value.trim();hasCardio=true;}
+});
+const notesEl=document.querySelector(`[data-cardio-notes="${currentDay}"]`);
+if(notesEl && notesEl.value.trim()){cd.notes=notesEl.value.trim();hasCardio=true;}
+if(hasCardio){cardioData=cd;hasData=true;}
+}
+
+if(!hasData){showToast(‘Enter at least one value’);return;}
+const sessions=getSessions();
+const di=sessions.findIndex(s=>s.key===key);
+const rec={key,date,month,week:wn,weekLabel:wd?wd.label:’’,day:currentDay,exercises};
+if(cardioData) rec.cardio=cardioData;
+if(di>=0){sessions[di]=rec;showToast(‘Session updated ✓’);}
+else{sessions.push(rec);showToast(‘Session saved ✓’);}
+saveSessions(sessions);
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────
+function populateExerciseSelect(){
+const sel=document.getElementById(‘exerciseSelect’);
+sel.innerHTML=’’;
+Object.entries(DAY_DATA).forEach(([day,data])=>{
+const grp=document.createElement(‘optgroup’);
+grp.label=day+’ — ‘+data.label;
+data.exercises.forEach(ex=>{
+const opt=document.createElement(‘option’);
+opt.value=ex.name;opt.textContent=ex.name;
+grp.appendChild(opt);
+});
+sel.appendChild(grp);
+});
+}
+function renderProgress(){
+const ex=document.getElementById(‘exerciseSelect’).value;
+const sessions=getSessions().filter(s=>s.exercises&&s.exercises[ex]).sort((a,b)=>a.date.localeCompare(b.date));
+if(sessions.length===0){
+[wChart,repsChartInst,rpeChartInst].forEach(c=>{if(c)c.destroy();});
+wChart=repsChartInst=rpeChartInst=null;
+document.getElementById(‘progressTable’).innerHTML=’<div class="no-data"><span>📊</span>No data yet for this exercise</div>’;
+return;
+}
+const labels=sessions.map(s=>{const d=new Date(s.date+‘T00:00:00’);return d.toLocaleDateString(‘en-GB’,{day:‘numeric’,month:‘short’});});
+const weights=sessions.map(s=>s.exercises[ex].weight);
+const reps=sessions.map(s=>s.exercises[ex].reps);
+const rpes=sessions.map(s=>s.exercises[ex].rpe);
+
+if(wChart)wChart.destroy();
+wChart=new Chart(document.getElementById(‘weightChart’).getContext(‘2d’),{type:‘line’,data:{labels,datasets:[{data:weights,borderColor:’#2d5a3d’,backgroundColor:‘rgba(45,90,61,0.08)’,borderWidth:2.5,pointBackgroundColor:’#2d5a3d’,pointRadius:4,tension:0.35,fill:true,spanGaps:true}]},options:chartOptions(‘kg’)});
+
+if(repsChartInst)repsChartInst.destroy();
+repsChartInst=new Chart(document.getElementById(‘repsChart’).getContext(‘2d’),{type:‘line’,data:{labels,datasets:[{data:reps,borderColor:’#2471a3’,backgroundColor:‘rgba(36,113,163,0.08)’,borderWidth:2.5,pointBackgroundColor:’#2471a3’,pointRadius:4,tension:0.35,fill:true,spanGaps:true}]},options:chartOptions(‘reps’)});
+
+if(rpeChartInst)rpeChartInst.destroy();
+rpeChartInst=new Chart(document.getElementById(‘rpeChart’).getContext(‘2d’),{type:‘line’,data:{labels,datasets:[{data:rpes,borderColor:’#d68910’,backgroundColor:‘rgba(214,137,16,0.08)’,borderWidth:2.5,pointBackgroundColor:’#d68910’,pointRadius:4,tension:0.35,fill:true,spanGaps:true}]},options:chartOptions(’/10’)});
+
+let html=`<h3>Session Log — ${ex}</h3><div class="prog-row hdr"><div>Date</div><div style="text-align:right">Wt</div><div style="text-align:right">Reps</div><div style="text-align:right">Sets</div><div style="text-align:right">RPE</div><div></div></div>`;
+sessions.forEach((s,i)=>{
+const entry=s.exercises[ex];
+const prev=i>0?sessions[i-1].exercises[ex]:null;
+let tSym=’’,tCls=’’;
+if(prev&&entry.weight!==null&&prev.weight!==null){
+if(entry.weight>prev.weight){tSym=‘▲’;tCls=‘up’;}
+else if(entry.weight<prev.weight){tSym=‘▼’;tCls=‘down’;}
+else{tSym=‘●’;tCls=‘flat’;}
+}
+const d=new Date(s.date+‘T00:00:00’);
+const pb=entry.pb?‘⭐ ‘:’’;
+html+=`<div class="prog-row"><div class="prog-label">${pb}${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}<br><span style="font-size:9px;color:#aaa">${s.month} W${s.week}</span></div><div class="prog-val">${entry.weight!==null?entry.weight+'kg':'—'}</div><div class="prog-val">${entry.reps!==null?entry.reps:'—'}</div><div class="prog-val">${entry.sets!==null?entry.sets:'—'}</div><div class="prog-val">${entry.rpe?entry.rpe+'/10':'—'}</div><div class="trend ${tCls}">${tSym}</div></div>`;
+});
+document.getElementById(‘progressTable’).innerHTML=html;
+}
+function chartOptions(unit){
+return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.parsed.y!==null?ctx.parsed.y+’ ‘+unit:’—’}}},scales:{x:{grid:{display:false},ticks:{font:{family:”‘DM Mono’, monospace”,size:10},color:’#8a8780’,maxRotation:45}},y:{grid:{color:’#f0ede8’},ticks:{font:{family:”‘DM Mono’, monospace”,size:10},color:’#8a8780’,callback:v=>v+unit}}}};
+}
+
+// ── BODY METRICS ──────────────────────────────────────────────
+function saveBodyMetrics(){
+const date=document.getElementById(‘bodyDate’).value;
+if(!date){showToast(‘Please select a date’);return;}
+const g=(id)=>{const el=document.getElementById(id);return el&&el.value?parseFloat(el.value):null;};
+const record={date,weight:g(‘bw_weight’),bmi:g(‘bw_bmi’),fat:g(‘bw_fat’),water:g(‘bw_water’),muscle:g(‘bw_muscle’),bone:g(‘bw_bone’),bmr:g(‘bw_bmr’),amr:g(‘bw_amr’),meta:g(‘bw_meta’)};
+const hasData=Object.values(record).some((v,i)=>i>0&&v!==null);
+if(!hasData){showToast(‘Enter at least one measurement’);return;}
+const data=getBodyData();
+const di=data.findIndex(d=>d.date===date);
+if(di>=0){data[di]=record;showToast(‘Body metrics updated ✓’);}
+else{data.push(record);showToast(‘Body metrics saved ✓’);}
+saveBodyData(data);
+renderBodyCharts();
+renderBodyHistory();
+[‘bw_weight’,‘bw_bmi’,‘bw_fat’,‘bw_water’,‘bw_muscle’,‘bw_bone’,‘bw_bmr’,‘bw_amr’,‘bw_meta’].forEach(id=>{const el=document.getElementById(id);if(el)el.value=’’;});
+}
+function renderBodyCharts(){
+const data=getBodyData().sort((a,b)=>a.date.localeCompare(b.date));
+if(data.length===0)return;
+const labels=data.map(d=>{const dt=new Date(d.date+‘T00:00:00’);return dt.toLocaleDateString(‘en-GB’,{day:‘numeric’,month:‘short’});});
+const makeChart=(id,inst,vals,color,unit)=>{
+if(inst)inst.destroy();
+return new Chart(document.getElementById(id).getContext(‘2d’),{type:‘line’,data:{labels,datasets:[{data:vals,borderColor:color,backgroundColor:color.replace(’)’,’,0.08)’).replace(‘rgb’,‘rgba’),borderWidth:2.5,pointBackgroundColor:color,pointRadius:4,tension:0.35,fill:true,spanGaps:true}]},options:chartOptions(unit)});
+};
+bwChart=makeChart(‘bodyWeightChart’,bwChart,data.map(d=>d.weight),‘rgb(192,57,43)’,‘lbs’);
+bfChart=makeChart(‘bodyFatChart’,bfChart,data.map(d=>d.fat),‘rgb(123,94,167)’,’%’);
+bmChart=makeChart(‘bodyMuscleChart’,bmChart,data.map(d=>d.muscle),‘rgb(45,90,61)’,’%’);
+}
+function renderBodyHistory(){
+const data=getBodyData().sort((a,b)=>b.date.localeCompare(a.date));
+const container=document.getElementById(‘bodyHistoryList’);
+if(data.length===0){container.innerHTML=’<div class="no-data" style="padding:20px"><span>📏</span>No body metrics logged yet</div>’;return;}
+const fields=[
+{key:‘weight’,label:‘Weight’,unit:‘lbs’},{key:‘bmi’,label:‘BMI’,unit:’’},{key:‘fat’,label:‘Fat’,unit:’%’},
+{key:‘water’,label:‘Water’,unit:’%’},{key:‘muscle’,label:‘Muscle’,unit:’%’},{key:‘bone’,label:‘Bone’,unit:’%’},
+{key:‘bmr’,label:‘BMR’,unit:‘kcal’},{key:‘amr’,label:‘AMR’,unit:‘kcal’},{key:‘meta’,label:‘Met.Age’,unit:‘yr’}
+];
+container.innerHTML=data.map(d=>{
+const dt=new Date(d.date+‘T00:00:00’);
+const dStr=dt.toLocaleDateString(‘en-GB’,{weekday:‘short’,day:‘numeric’,month:‘long’,year:‘numeric’});
+const pills=fields.filter(f=>d[f.key]!==null&&d[f.key]!==undefined).map(f=>`<div class="body-metric-pill"><div class="bmp-label">${f.label}</div><div class="bmp-val">${d[f.key]}${f.unit}</div></div>`).join(’’);
+return`<div class="body-row"><div class="body-row-date">${dStr}<span class="delete-body" onclick="deleteBodyEntry('${d.date}')">✕ Delete</span></div><div class="body-row-metrics">${pills}</div></div>`;
+}).join(’’);
+}
+function deleteBodyEntry(date){
+if(!confirm(‘Delete this body metrics entry?’))return;
+saveBodyData(getBodyData().filter(d=>d.date!==date));
+renderBodyCharts();renderBodyHistory();
+}
+
+// ── HISTORY ───────────────────────────────────────────────────
+function populateHistoryFilter(){
+const sel=document.getElementById(‘histFilterMonth’);
+MONTHS.forEach(m=>{const o=document.createElement(‘option’);o.value=m;o.textContent=m;sel.appendChild(o);});
+}
+function renderHistory(){
+const fm=document.getElementById(‘histFilterMonth’).value;
+const fd=document.getElementById(‘histFilterDay’).value;
+let sessions=getSessions().sort((a,b)=>b.date.localeCompare(a.date));
+if(fm)sessions=sessions.filter(s=>s.month===fm);
+if(fd)sessions=sessions.filter(s=>s.day===fd);
+const container=document.getElementById(‘sessionList’);
+if(sessions.length===0){container.innerHTML=`<div class="empty-state"><span>🏋️</span><p>No sessions logged yet.</p></div>`;return;}
+container.innerHTML=sessions.map((s,idx)=>{
+// Cardio summary row
+let cardioRow=’’;
+if(s.cardio){
+const cfg=CARDIO_CONFIG[s.day];
+const icon=cfg?cfg.icon:‘🏃’;
+const title=cfg?cfg.title:‘Cardio’;
+const pills=Object.entries(s.cardio).filter(([k])=>k!==‘notes’).map(([k,v])=>{
+const field=cfg?cfg.fields.find(f=>f.id===k):null;
+const lbl=field?field.label:k;
+const unit=field?field.unit:’’;
+return`<span class="stat-pill">${lbl}: ${v}${unit?'  '+unit:''}</span>`;
+}).join(’’);
+const notesHtml=s.cardio.notes?`<div class="session-ex-notes">💬 ${s.cardio.notes}</div>`:’’;
+cardioRow=`<div class="session-ex-row"><div class="session-ex-name">${icon} ${title}</div><div class="session-ex-stats">${pills}</div>${notesHtml}</div>`;
+}
+const rows=Object.entries(s.exercises).map(([name,vals])=>{
+const stats=[];
+if(vals.weight!==null)stats.push(`${vals.weight}kg`);
+if(vals.time)stats.push(`⏱ ${vals.time}`);
+if(vals.sets!==null)stats.push(`${vals.sets} sets`);
+if(vals.reps!==null)stats.push(`${vals.reps} reps`);
+if(vals.rest)stats.push(`rest ${vals.rest}`);
+if(vals.rpe)stats.push(`RPE ${vals.rpe}/10`);
+const pbMark=vals.pb?’<span class="pb-star">⭐</span>’:’’;
+const notesHtml=vals.notes?`<div class="session-ex-notes">💬 ${vals.notes}</div>`:’’;
+return`<div class="session-ex-row"><div class="session-ex-name">${pbMark}${name}</div><div class="session-ex-stats">${stats.map(st=>`<span class="stat-pill">${st}</span>`).join('')}</div>${notesHtml}</div>`;
+}).join(’’);
+const d=new Date(s.date+‘T00:00:00’);
+const dStr=d.toLocaleDateString(‘en-GB’,{weekday:‘short’,day:‘numeric’,month:‘long’});
+return`<div class="session-card"><div class="session-header" onclick="toggleSession(${idx})"><div><div><span class="session-tag">${s.day}</span></div><div class="session-sub">${dStr} · ${s.month} W${s.week}</div></div><div class="session-toggle" id="tog-${idx}">↓</div></div><div class="session-body" id="body-${idx}">${cardioRow}${rows}<button class="delete-session" onclick="deleteSession('${s.key}')">Delete this session</button></div></div>`;
+}).join(’’);
+}
+function toggleSession(idx){
+document.getElementById(‘body-’+idx).classList.toggle(‘open’);
+document.getElementById(‘tog-’+idx).classList.toggle(‘open’);
+}
+function deleteSession(key){
+if(!confirm(‘Delete this session?’))return;
+saveSessions(getSessions().filter(s=>s.key!==key));
+renderHistory();
+}
+
+// ── BACKUP ────────────────────────────────────────────────────
+function exportData(){
+const sessions=getSessions();const body=getBodyData();
+if(sessions.length===0&&body.length===0){showToast(‘No data to export yet’);return;}
+const blob=new Blob([JSON.stringify({app:‘GymTracker2026’,exportedAt:new Date().toISOString(),sessionCount:sessions.length,bodyCount:body.length,sessions,body},null,2)],{type:‘application/json’});
+const url=URL.createObjectURL(blob);
+const a=document.createElement(‘a’);
+a.href=url;a.download=`gym-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+a.click();URL.revokeObjectURL(url);
+showToast(‘Backup exported ✓’);updateBackupInfo();
+}
+function importData(event){
+const file=event.target.files[0];if(!file)return;
+const reader=new FileReader();
+reader.onload=e=>{
+try{
+const data=JSON.parse(e.target.result);
+if(!data.sessions||!Array.isArray(data.sessions)){showToast(‘Invalid backup file’);return;}
+if(!confirm(`Replace all data with ${data.sessions.length} sessions from backup?`))return;
+saveSessions(data.sessions);
+if(data.body&&Array.isArray(data.body))saveBodyData(data.body);
+showToast(`Imported ${data.sessions.length} sessions ✓`);
+updateBackupInfo();
+}catch(err){showToast(‘Could not read file’);}
+};
+reader.readAsText(file);event.target.value=’’;
+}
+function updateBackupInfo(){
+const sessions=getSessions();const body=getBodyData();
+const el=document.getElementById(‘backupInfo’);if(!el)return;
+if(sessions.length===0&&body.length===0){el.textContent=‘No data saved yet.’;return;}
+const latest=sessions.length>0?[…sessions].sort((a,b)=>b.date.localeCompare(a.date))[0]:null;
+const d=latest?new Date(latest.date+‘T00:00:00’):null;
+el.textContent=`${sessions.length} sessions · ${body.length} body entries${d?' · Latest: '+d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):''}`;
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(tab){
+document.querySelectorAll(’.tab’).forEach((t,i)=>t.classList.toggle(‘active’,[‘log’,‘progress’,‘body’,‘history’,‘backup’][i]===tab));
+document.querySelectorAll(’.view’).forEach(v=>v.classList.remove(‘active’));
+document.getElementById(‘view-’+tab).classList.add(‘active’);
+if(tab===‘progress’)renderProgress();
+if(tab===‘history’)renderHistory();
+if(tab===‘backup’)updateBackupInfo();
+if(tab===‘body’){renderBodyCharts();renderBodyHistory();}
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function showToast(msg){
+const t=document.getElementById(‘toast’);
+t.textContent=msg;t.classList.add(‘show’);
+setTimeout(()=>t.classList.remove(‘show’),2200);
+}
+
+init();
+</script>
+
+</body>
+</html>
